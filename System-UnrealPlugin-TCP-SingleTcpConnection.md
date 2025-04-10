@@ -13,63 +13,70 @@
 ## Startup and Shutdown
 
 ### bool StartListening(const FString& IPAddress, int32 Port)
-Starts a TCP server on the given port and binds a socket that listens for up to 2 clients. Also starts the accept thread to handle incoming environment connections asynchronously.
+Starts a TCP server on the given port and binds a socket that listens for up to 2 clients. Internally creates a `ListeningSocket` and starts the accept thread using `StartAcceptThread()`.
 
 ### void CloseConnection()
-Shuts down the TCP server, stops the accept thread, and releases all sockets (admin, environment, listening).
+Shuts down the TCP server, stops the accept thread, and releases all sockets (admin, environment, listening). Safely kills and deletes the `FRunnableThread`, clears socket state, and logs shutdown.
 
 ---
 
 ## Socket Management
 
 ### bool AcceptEnvConnection(FSocket* InNewSocket)
-Accepts a connection from the environment. If an environment is already connected, the new socket is rejected and destroyed.
+Accepts a connection from the environment. If `EnvSocket` is already active, the new socket is closed and rejected. If accepted, the accept thread is stopped.
 
 ### bool SendMessageEnv(const FString& Data)
-Sends a UTF-8 string message to the environment socket.
+Sends a UTF-8 string message to the environment socket. Appends `STEP` when used via the bridge's `SendData()` wrapper.
 
 ### FString ReceiveMessageEnv(int32 BufSize)
-Reads a message of up to `BufSize` bytes from the environment socket and returns it as an `FString`.
+Reads a message of up to `BufSize` bytes from the environment socket and returns it as an `FString`. Returns empty if no socket is active or no data is available.
 
 ---
 
 ## Threads
 
+### void StartAcceptThread()
+Creates and launches the dedicated thread for accepting incoming connections. Binds `FAcceptRunnable` to a `FRunnableThread` and tracks its lifecycle. Logs success or failure.
+
+- Thread name: `"SingleEnvAcceptThread"`
+- Priority: Normal
+- Restart behavior: Only started once during listening
+
 ### Accept Thread (FAcceptRunnable)
 
-`USingleTcpConnection` launches a dedicated background thread to accept incoming environment connections asynchronously. This thread runs independently of the main game thread and polls the listening socket at a short interval.
+`USingleTcpConnection` launches a background thread to accept environment connections asynchronously. This thread runs independently of the game thread and repeatedly polls for pending connections.
 
 #### Class: FAcceptRunnable
-`FAcceptRunnable` implements the `FRunnable` interface and contains the logic to monitor pending socket connections.
+`FAcceptRunnable` is the runnable class powering the thread.
 
 ##### Constructor
 ```cpp
 FAcceptRunnable::FAcceptRunnable(USingleTcpConnection* InOwner);
 ```
-Stores a pointer to the owning connection and prepares internal flags.
+Stores a reference to the connection that owns the socket.
 
 ##### uint32 Run()
-The thread's main loop:
-- Repeats until manually stopped or ownership is invalid.
-- Checks the listening socket for pending connections using `HasPendingConnection()`.
-- If one is found, calls `Owner->AcceptConnection()`.
-- Sleeps briefly (0.1s) each loop to reduce CPU load.
+Main loop:
+- While not stopped and `Owner` + `ListeningSocket` are valid:
+  - Call `HasPendingConnection()` to check for pending sockets.
+  - If true, call `Owner->AcceptConnection()`.
+  - Sleep for 0.1 seconds each cycle to avoid spinning.
 
 ##### void Stop()
-Signals the loop to terminate by setting `bStop = true`. This is called during cleanup.
+Signals the thread to stop by setting `bStop = true`. Safe for use during shutdown and in `CloseConnection()`.
 
-This thread is started in `StartListening()` and terminated in `CloseConnection()` or after the environment connects successfully.
+The thread is terminated either after accepting an environment socket or during explicit shutdown.
 
 ---
 
 ## Logging
 
 Throughout its lifecycle, `USingleTcpConnection` logs key events such as:
-- Socket setup
-- Acceptance
-- Send/receive success and failures
-- Thread start and stop events
+- Socket setup success/failure
+- Acceptance and rejection of new connections
+- Data transmission results
+- Thread start and stop status
 
-This makes it easier to debug connection issues and monitor connection state.
+These logs help trace the lifetime of each connection and make debugging more efficient.
 
 ---
