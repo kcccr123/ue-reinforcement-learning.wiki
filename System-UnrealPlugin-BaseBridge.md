@@ -20,7 +20,7 @@ Subclasses can override `BuildHandshake()` to customize the format.
 
 ## Usage
 
-Users should extend this class and override `UpdateRL`, `CreateTcpConnection`, and environment callbacks to build a working bridge for their specific simulation scenario. This class is a pure C++ UObject and does not rely on scene placement or physics ticking.
+Users should extend this class and override `UpdateRL`, `CreateTcpConnection`, and other virtual methods to build a working bridge for their specific simulation scenario. This class is a pure C++ UObject and does not rely on scene placement or physics ticking. It does not define or manage environment-specific callbacks—that responsibility lies with subclasses.
 
 ---
 
@@ -64,31 +64,6 @@ Registers a local model that implements `RunInference`. This is used in inferenc
 
 ### FString RunLocalModelInference(const FString& Observation)
 Parses the observation string and passes it to the registered inference interface. Returns the resulting action string.
-
----
-
-## Environment Callbacks
-
-### float CalculateReward(bool& bDone)
-This should compute a scalar reward after an action has completed. Set `bDone = true` if the episode should end (e.g., failure, success, timeout). Called after `IsActionRunning()` returns false.
-
-### FString CreateStateString()
-Serializes the full observation of the agent’s environment. Returned value must match what the agent expects.
-
-**EXPECTED FORMAT:**
-```
-"<obs_0>,<obs_1>,...,<obs_n>"
-```
-Where each `<obs_i>` is a numerical value representing the state.
-
-### void HandleReset()
-Resets the environment to its initial state. This is called when training restarts or the agent sends a reset command.
-
-### void HandleResponseActions(const FString& actions)
-Parses and applies actions received from the agent. You should implement this to drive movement, decisions, or other effects in the environment.
-
-### bool IsActionRunning()
-Returns `true` if the simulation is still processing the agent's most recent action. When this becomes `false`, reward is calculated and sent.
 
 ---
 
