@@ -9,12 +9,9 @@
 - [Inference Interfaces](System/Unreal/Inference-Interfaces)
 
 
-### Python
+### Python Module
 - [Gym Wrappers](System/Python/Gym-Wrappers)
 
 ## Guides
 - [Installation](Installation)
 - [Usage](Usage)
-
-
-## Python Module
