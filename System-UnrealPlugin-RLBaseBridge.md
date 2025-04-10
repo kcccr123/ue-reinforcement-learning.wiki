@@ -5,6 +5,7 @@ The RLBaseBridge and RLBaseBridgeActor classes implement a self-contained TCP br
 While both classes implement the same functionality, RLBaseBridgeActor is structured as an AActor to integrate with level-based lifecycle events (e.g., BeginPlay, actor ticking), which can be useful when training needs to be coordinated within a world or scene. RLBaseBridge is a UObject version better suited for standalone, headless, or non-actor use cases.
 
 These bridges are intended for simpler use cases or rapid prototyping. They provide a less flexible but faster-to-use alternative to the more modular `BaseBridge` derived training systems. New users can use them to get started quickly or to learn how the communication and training loop operates end-to-end.
+
 ---
 
 ## Overview
