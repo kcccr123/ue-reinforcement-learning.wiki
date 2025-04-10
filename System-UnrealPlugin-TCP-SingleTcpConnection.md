@@ -1,82 +1,96 @@
 # SingleTcpConnection
 
-`USingleTcpConnection` implements a TCP connection system for environments with a single Python client. It handles listening, accepting connections, and message communication between Unreal and the environment.
+`USingleTcpConnection` is a subclass of `UBaseTcpConnection` specifically designed for use with single-agent, single-environment training scenarios. It accepts exactly two client sockets: one admin and one environment. This class manages both sockets and includes a threaded background process to asynchronously accept connections.
 
 ---
 
 ## Overview
 
-`USingleTcpConnection` supports exactly one environment connection and one optional admin client. It is built on top of `UBaseTcpConnection`, adding threading for asynchronous acceptance and direct management of the environment socket.
+This connection type supports one control (admin) connection and one simulation (environment) connection. It is primarily used in conjunction with `SingleEnvBridge`. Once both sockets are connected, the system is considered fully ready for communication.
 
 ---
 
-## Startup and Shutdown
+## Connection Lifecycle
 
 ### bool StartListening(const FString& IPAddress, int32 Port)
-Starts a TCP server on the given port and binds a socket that listens for up to 2 clients. Internally creates a `ListeningSocket` and starts the accept thread using `StartAcceptThread()`.
+Creates a TCP listening socket bound to the given address and port, configured to accept up to two clients. Spawns the acceptance thread which checks for and accepts new incoming connections.
 
-### void CloseConnection()
-Shuts down the TCP server, stops the accept thread, and releases all sockets (admin, environment, listening). Safely kills and deletes the `FRunnableThread`, clears socket state, and logs shutdown.
+### virtual bool AcceptEnvConnection(FSocket* InNewSocket) override
+Handles environment socket acceptance. If an `EnvSocket` already exists, the new connection is closed and rejected.
+
+### virtual void CloseConnection() override
+Shuts down and deletes the listening socket, admin socket, and environment socket. Also stops and destroys the accept thread. This should be called when tearing down the connection cleanly.
+
+### virtual void StartAcceptThread() override
+Creates an `FAcceptRunnable` and attaches it to an `FRunnableThread`. The thread repeatedly polls `ListeningSocket` for new connections. Logs status on startup success or failure.
+
+### bool IsConnected() const override
+Returns `true` only if both `AdminSocket` and `EnvSocket` are valid and connected.
 
 ---
 
-## Socket Management
-
-### bool AcceptEnvConnection(FSocket* InNewSocket)
-Accepts a connection from the environment. If `EnvSocket` is already active, the new socket is closed and rejected. If accepted, the accept thread is stopped.
+## Messaging API
 
 ### bool SendMessageEnv(const FString& Data)
-Sends a UTF-8 string message to the environment socket. Appends `STEP` when used via the bridge's `SendData()` wrapper.
+Sends a UTF-8 message to the environment socket. Returns `true` if the message was sent successfully. Logs failures.
 
-### FString ReceiveMessageEnv(int32 BufSize)
-Reads a message of up to `BufSize` bytes from the environment socket and returns it as an `FString`. Returns empty if no socket is active or no data is available.
+### FString ReceiveMessageEnv(int32 BufSize = 1024)
+Reads available UTF-8 data from the environment socket and returns it as an `FString`. Returns empty if nothing is available or socket is disconnected.
+
+
+### bool SendMessageAdmin(const FString& Data)
+Inherited from base. Sends a UTF-8 message to the admin socket.
+
+### FString ReceiveMessageAdmin(int32 BufSize = 1024)
+Inherited from base. Receives a UTF-8 string from the admin socket.
 
 ---
 
-## Threads
+## Acceptance Thread
 
-### void StartAcceptThread()
-Creates and launches the dedicated thread for accepting incoming connections. Binds `FAcceptRunnable` to a `FRunnableThread` and tracks its lifecycle. Logs success or failure.
+`USingleTcpConnection` launches a background thread via `FAcceptRunnable` to accept connections asynchronously.
 
-- Thread name: `"SingleEnvAcceptThread"`
-- Priority: Normal
-- Restart behavior: Only started once during listening
+### FAcceptRunnable (Threaded Worker)
+Implements `FRunnable` and runs in its own thread during `StartListening()`.
 
-### Accept Thread (FAcceptRunnable)
-
-`USingleTcpConnection` launches a background thread to accept environment connections asynchronously. This thread runs independently of the game thread and repeatedly polls for pending connections.
-
-#### Class: FAcceptRunnable
-`FAcceptRunnable` is the runnable class powering the thread.
-
-##### Constructor
+#### Constructor
 ```cpp
-FAcceptRunnable::FAcceptRunnable(USingleTcpConnection* InOwner);
+FAcceptRunnable::FAcceptRunnable(USingleTcpConnection* InOwner)
 ```
-Stores a reference to the connection that owns the socket.
+Stores a reference to the `USingleTcpConnection` that owns the thread.
 
-##### uint32 Run()
-Main loop:
-- While not stopped and `Owner` + `ListeningSocket` are valid:
-  - Call `HasPendingConnection()` to check for pending sockets.
-  - If true, call `Owner->AcceptConnection()`.
-  - Sleep for 0.1 seconds each cycle to avoid spinning.
+#### uint32 Run()
+Main thread loop:
+- While not stopped and the listening socket is valid:
+  - Check for pending connections.
+  - Call `Owner->AcceptConnection()` if one is available.
+  - Sleep briefly to prevent CPU spin.
 
-##### void Stop()
-Signals the thread to stop by setting `bStop = true`. Safe for use during shutdown and in `CloseConnection()`.
+#### void Stop()
+Sets a thread-safe boolean flag to exit the loop cleanly.
 
-The thread is terminated either after accepting an environment socket or during explicit shutdown.
+Thread is stopped either when an environment connection is accepted, or explicitly by `CloseConnection()`.
+
+---
+
+## Internal State & Members
+
+- `FSocket* EnvSocket` — Dedicated socket for communication with the Python environment.
+- `AdminSocket` and `ListeningSocket` — inherited from base.
+- `FRunnableThread* AcceptThreadRef` — Background thread for connection acceptance.
+- `TSharedPtr<FAcceptRunnable> AcceptRunnableRef` — Runnable object polled in the background.
+- `bool bStopAcceptThreadRef` — Control flag to exit the thread loop.
 
 ---
 
 ## Logging
 
-Throughout its lifecycle, `USingleTcpConnection` logs key events such as:
-- Socket setup success/failure
-- Acceptance and rejection of new connections
-- Data transmission results
-- Thread start and stop status
+Extensive logging is included at all key operations:
+- Socket creation and teardown
+- Data transmission success and failure
+- Thread lifecycle
+- Connection acceptance and rejection
 
-These logs help trace the lifetime of each connection and make debugging more efficient.
+This provides transparent debugging during setup and runtime.
 
 ---
