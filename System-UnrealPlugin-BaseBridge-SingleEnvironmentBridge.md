@@ -1,4 +1,4 @@
-# Single-Environment Bridge
+# SingleEnvBridge
 
 The `SingleEnvBridge` class extends `BaseBridge` to support single-instance reinforcement learning environments in Unreal. It manages training and inference for a single agent and handles message exchange, control flow, and environment-specific overrides.
 
