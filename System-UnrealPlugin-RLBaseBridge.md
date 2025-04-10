@@ -1,10 +1,10 @@
 # RLBaseBridge
 
-The `RLBaseBridge` and `RLBaseBridgeActor` classes implement a low-level TCP server to connect Unreal Engine to an external Python reinforcement learning agent. These classes are intended for scenarios where fine-grained control over socket communication is needed, without relying on Unreal’s gameplay framework.
+The RLBaseBridge and RLBaseBridgeActor classes implement a self-contained TCP bridge for single-agent, single-environment reinforcement learning in Unreal Engine. They are designed for minimal setup, using a direct training loop that communicates with a Python-based agent over TCP.
 
-- `RLBaseBridge` is a tickable `UObject` intended for headless or simulation-only contexts.
-- `RLBaseBridgeActor` is an `AActor` that wraps the same logic for scene placement and Actor lifecycle.
+While both classes implement the same functionality, RLBaseBridgeActor is structured as an AActor to integrate with level-based lifecycle events (e.g., BeginPlay, actor ticking), which can be useful when training needs to be coordinated within a world or scene. RLBaseBridge is a UObject version better suited for standalone, headless, or non-actor use cases.
 
+These bridges are intended for simpler use cases or rapid prototyping. They provide a less flexible but faster-to-use alternative to the more modular `BaseBridge` derived training systems. New users can use them to get started quickly or to learn how the communication and training loop operates end-to-end.
 ---
 
 ## Overview
