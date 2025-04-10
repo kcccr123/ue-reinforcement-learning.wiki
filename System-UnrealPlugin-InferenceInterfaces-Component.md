@@ -10,7 +10,7 @@ This component is built to work with any implementation of `UInferenceInterface`
 
 The component exposes a standardized inference loop in the form of `TickComponent`. Each frame, it generates a state string, runs the model, receives an action, and applies that action to the actor.
 
-This allows actors to behave autonomously without relying on bridge-based training logic, and is ideal for standalone or inference-only gameplay agents.
+This allows actors to behave autonomously without relying on bridge-based training logic, and is ideal for putting trained and exported policies to use.
 
 ---
 
