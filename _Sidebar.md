@@ -1,4 +1,4 @@
-## Home 
+## Home  
 - [Overview](Home)
 
 ## System Components
@@ -13,6 +13,8 @@
     - [Single-Environment Bridge](System-UnrealPlugin-BaseBridge-SingleEnvironmentBridge)
     - [Multi-Environment Bridge](System-UnrealPlugin-BaseBridge-MultiEnvironmentBridge)
 - [Inference Interfaces](System-UnrealPlugin-InferenceInterfaces)
+  - [Onnx Implementation](System-UnrealPlugin-InferenceInterfaces-Onnx)
+  - [Actor Component](System-UnrealPlugin-InferenceInterfaces-Component)
 
 ### [Python Module](System-PythonModule)
 - [Gym Wrappers](System-PythonModule-GymWrappers)
