@@ -1,6 +1,6 @@
 # BaseTcpConnection
 
-`UBaseTcpConnection` defines a shared foundation for handling TCP connections between Unreal Engine and external Python clients. It is used as a superclass for specialized implementations like `USingleTcpConnection`, and provides support for listening sockets, message transmission, and multi-client delegation.
+`UBaseTcpConnection` acts the abstract class for handling TCP connections between Unreal Engine and external Python clients. Provides support for listening sockets, and message transmission.
 
 ---
 
@@ -36,10 +36,10 @@ Sends a UTF-8 message to the connected admin socket. Returns `true` if the messa
 ### FString ReceiveMessageAdmin(int32 BufSize)
 Receives and returns a UTF-8 string from the admin socket. Returns an empty string if no data is available or if the socket is invalid.
 
-### bool SendMessageEnv(const FString& Data) *(expected in subclass)*
+### bool SendMessageEnv(const FString& Data) 
 Subclasses must implement this to send messages to the environment connection (e.g., Python agent).
 
-### FString ReceiveMessageEnv(int32 BufSize) *(expected in subclass)*
+### FString ReceiveMessageEnv(int32 BufSize)
 Subclasses must implement this to read messages from the environment connection.
 
 ---
