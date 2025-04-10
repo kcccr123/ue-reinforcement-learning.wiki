@@ -1,55 +1,71 @@
 # Inference Interfaces
 
-The `UInferenceInterface` class defines the core interface used for embedding machine learning models into our framework. This base class provides a simple contract for loading a model and running inference, and is meant to be extended with backend-specific implementations such as ONNX.
+`UInferenceInterface` defines the abstract base interface for embedding trained policies in our framework. It standardizes how trained models are loaded, how observation data is passed, and how inferences are made during runtime.
+
+This class is not meant to be used directly—instead, you should inherit from it to implement a backend-specific interface (e.g., ONNX, Torch).
 
 ---
 
 ## Overview
 
-`UInferenceInterface` serves as an abstraction layer between Unreal Engine and the specific runtime used to evaluate machine learning models. It is designed to:
-- Standardize model input/output interaction
-- Allow swappable backend implementations (ONNX, Torch, custom C++ inference, etc.)
-- Expose key inference operations to Blueprints
+The `UInferenceInterface` serves as a unified contract for ML model inference. It allows bridge classes or gameplay logic to:
+- Load models from disk
+- Run inference with formatted observations
+- Get model outputs as serialized action strings
+
+This interface is Blueprint-accessible, allowing users to call inference functions from both C++ and Blueprint systems.
 
 ---
 
 ## Usage
 
-You should never use `UInferenceInterface` directly. Instead, create a subclass that implements the following two key methods:
+You must subclass `UInferenceInterface` and implement the virtual methods `LoadModel()` and `RunInference()`. These implementations are then plugged into bridge classes or components via `SetInferenceInterface()`.
+
+This structure allows models to be cleanly swapped without modifying logic code.
 
 ---
 
 ## Key Methods
 
-### virtual bool LoadModel(const FString& ModelPath)
-Attempts to load a machine learning model from a given file path. Should return `true` if the model is loaded successfully.
+### bool LoadModel(const FString& ModelPath)
+Loads a model from the specified file path. Should return `true` on success.
 
-- The base implementation does nothing and always returns `false`.
-- Override this in your implementation to prepare any model runtime/session (e.g., ONNX SessionPtr).
+- Called once before inference begins
+- Base class always returns `false`
+- Implement this to initialize your backend runtime (e.g., ONNX session)
 
-### virtual FString RunInference(const TArray<float>& Observation)
-Runs the model using the provided input observation array.
+### FString RunInference(const TArray<float>& Observation)
+Runs inference on the given observation vector. Should return a comma-separated string of output values.
 
-- Should return a comma-separated string representing the output actions (e.g., "0.1,1.0,0.0").
-- Override this in your implementation to perform tensor creation, model execution, and output formatting.
-
----
-
-## Blueprint Exposure
-
-Both `LoadModel` and `RunInference` are marked `BlueprintCallable`, allowing you to:
-- Load models and run inference logic from within Unreal Blueprints
-- Chain logic in `BeginPlay`, `Tick`, or other Blueprint events
-
-This makes it possible to test and deploy models without writing custom C++ for simple use cases.
+- Called each time the agent/environment needs a new action
+- Outputs should be consistent with what your bridge expects (e.g., "0.0,1.0")
 
 ---
 
-## Subclass Responsibilities
+## Blueprint Integration
 
-Any implementation of `UInferenceInterface` must:
-1. Define `LoadModel()` and `RunInference()`
-2. Manage internal runtime state (e.g., session pointers, runtime handles)
-3. Validate input sizes, formats, and output parsing
+All core methods are `BlueprintCallable`, meaning they can be used directly in Unreal Blueprints. This makes testing and rapid iteration possible without touching C++ code.
 
+Blueprint workflows can:
+- Load models in `BeginPlay`
+- Run inference on `Tick` or in response to events
+- Pass data to and from the bridge layer or actor components
 
+---
+
+## Extension Guidelines
+
+To create your own model backend:
+1. Subclass `UInferenceInterface`
+2. Implement `LoadModel()` to prepare your runtime
+3. Implement `RunInference()` to transform observations into actions
+4. Optionally expose custom configuration or reset methods
+
+---
+
+## Implementations
+
+- [ONNX Inference](System-UnrealPlugin-InferenceInterfaces-Onnx): Runs `.onnx` models using ONNX Runtime.
+- [Actor Inference Component](System-UnrealPlugin-InferenceInterfaces-Component): Ticks and drives actor logic using an inference interface.
+
+---
