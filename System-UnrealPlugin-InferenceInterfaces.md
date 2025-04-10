@@ -61,11 +61,3 @@ To create your own model backend:
 3. Implement `RunInference()` to transform observations into actions
 4. Optionally expose custom configuration or reset methods
 
----
-
-## Implementations
-
-- [ONNX Inference](System-UnrealPlugin-InferenceInterfaces-Onnx): Runs `.onnx` models using ONNX Runtime.
-- [Actor Inference Component](System-UnrealPlugin-InferenceInterfaces-Component): Ticks and drives actor logic using an inference interface.
-
----
