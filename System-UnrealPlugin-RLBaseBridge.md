@@ -1,135 +1,126 @@
 # RLBaseBridge
 
-This page documents the `RLBaseBridge` and `RLBaseBridgeActor` classes, which implement a low-level TCP communication bridge for Unreal Engine reinforcement learning.
+The `RLBaseBridge` and `RLBaseBridgeActor` classes implement a low-level TCP server to connect Unreal Engine to an external Python reinforcement learning agent. These classes are intended for scenarios where fine-grained control over socket communication is needed, without relying on Unreal’s gameplay framework.
 
-`RLBaseBridge` is a `UObject` designed for lightweight simulation contexts. `RLBaseBridgeActor` is an `AActor` variant with the same logic, better suited for scene-based interactions.
+- `RLBaseBridge` is a tickable `UObject` intended for headless or simulation-only contexts.
+- `RLBaseBridgeActor` is an `AActor` that wraps the same logic for scene placement and Actor lifecycle.
 
 ---
 
-## RLBaseBridge (UObject)
+## Overview
 
-### void Tick(float DeltaTime)
-Invokes `UpdateRL(DeltaTime)` every frame if training or inference is active.
+The bridge runs a TCP server, accepts a client (Python agent), and continuously sends observation-reward-done triples and receives agent actions.
 
-### bool IsTickable() const
-Returns `true` if the bridge is in training or inference mode and has a connected socket.
-
-### TStatId GetStatId() const
-Used by Unreal's tick system to profile tick performance.
-
-### bool Connect(const FString& IPAddress, int32 Port, int32 ActionSpaceSize, int32 ObsSpaceSize)
-Initializes and binds a TCP server to the provided port. Waits for the Python agent to connect, then sends handshake.
-
-### void InitializeBridge()
-Optional extension hook called at connect time.
-
-### void SendHandshake()
-Sends a formatted handshake string to the connected Python agent:
+Upon connection, the bridge sends the following handshake:
 ```
 CONFIG:OBS={ObservationSpaceSize};ACT={ActionSpaceSize};ENV_TYPE=RLBASE;
 ```
-
-### void StartTraining()
-Enables training mode and disables inference.
-
-### void StartInference()
-Enables inference mode and disables training.
-
-### bool SetInferenceInterface(UInferenceInterface* Interface)
-Stores a reference to a local inference model. Returns `false` if the interface is null.
-
-### FString RunLocalModelInference(const FString& Observation)
-Parses the observation and forwards it to the attached inference model. Returns the model's action string.
-
-### void UpdateRL(float DeltaTime)
-Called every frame to run the RL loop. In training mode:
-- Sends current state, reward, and done.
-- Waits for action.
-- Handles RESET and TRAINING_COMPLETE messages.
-In inference mode:
-- Calls `RunLocalModelInference` and applies the result.
-
-### bool SendData(const FString& Data)
-Appends `STEP` to the message and sends it over the socket. Logs any send failures.
-
-### FString ReceiveData()
-Reads the next message from the TCP socket. Returns an empty string if no data was received.
-
-### float CalculateReward(bool& bDone)
-Default implementation returns zero reward and sets `bDone = false`.
-
-### FString CreateStateString()
-Returns an empty observation string. Should be overridden in subclasses.
-
-### void HandleReset()
-No-op. Override to implement environment reset.
-
-### void HandleResponseActions(const FString& actions)
-No-op. Override to apply received actions.
-
-### bool IsActionRunning()
-Returns `false`. Override to check if an agent action is still running.
-
-### void Disconnect()
-Closes and destroys the TCP connection socket.
+This helps the agent initialize with correct dimensions and environment context.
 
 ---
 
-## RLBaseBridgeActor (AActor)
+## Usage
 
-### void Tick(float DeltaTime)
-Runs every frame. If in training or inference mode, calls `UpdateRL(DeltaTime)`.
+`RLBaseBridge` and `RLBaseBridgeActor` are practically the same class. The only difference is that `RLBaseBridge` is a `UObject` and `RLBaseBridgeActor` is an `AActor`.
 
-### void BeginPlay()
-Standard Unreal `BeginPlay` hook. No custom logic.
+Users must subclass and override the abstract environment callbacks to define the training loop and behavior.
+
+---
+
+## Initialization and Configuration
 
 ### bool Connect(const FString& IPAddress, int32 Port, int32 ActionSpaceSize, int32 ObsSpaceSize)
-Identical to `RLBaseBridge::Connect`, but runs in actor context.
+Initializes a TCP server on the given port. Waits for a Python client to connect and then sends the handshake.
+
+### void InitializeBridge()
+Called before binding the socket. You may override this method to initialize internal state.
 
 ### void SendHandshake()
-Sends configuration string to Python agent.
-
-### void UpdateRL(float DeltaTime)
-Same logic as the `UObject` version. Called during Tick.
-
-### bool SendData(const FString& Data)
-Sends data string with `STEP` suffix over the connection socket.
-
-### FString ReceiveData()
-Reads and decodes UTF-8 bytes into an FString.
-
-### void StartTraining()
-Enables training mode.
-
-### void StartInference()
-Enables inference mode.
-
-### bool SetInferenceInterface(UInferenceInterface* Interface)
-Stores the inference model reference.
-
-### FString RunLocalModelInference(const FString& Observation)
-Returns action string from local inference model.
-
-### float CalculateReward(bool& bDone)
-Default implementation returns 0.0f.
-
-### FString CreateStateString()
-Returns an empty string.
-
-### void HandleReset()
-No-op.
-
-### void HandleResponseActions(const FString& Actions)
-No-op.
-
-### bool IsActionRunning()
-Returns false.
+Sends a handshake string to the connected Python client indicating observation/action dimensions and environment type.
 
 ### void Disconnect()
-Closes and destroys the TCP connection.
+Closes and destroys the TCP connection socket. Can be called manually or when training ends.
 
 ---
 
-## Use Cases
-- Use `RLBaseBridge` for headless or code-only training scenarios.
-- Use `RLBaseBridgeActor` when integrating RL logic into placed world actors with scene lifecycle hooks.
+## Execution Control
+
+### void StartTraining()
+Switches the bridge into training mode. Enables Python-driven control.
+
+### void StartInference()
+Switches the bridge into inference mode. Enables local model execution.
+
+### void UpdateRL(float DeltaTime)
+Main loop that runs during tick:
+- **Training Mode:**
+  - Sends serialized state + reward + done flag.
+  - Waits for an action or control command (e.g., `RESET`, `TRAINING_COMPLETE`).
+  - Applies received actions.
+- **Inference Mode:**
+  - Uses `RunLocalModelInference` to compute and apply actions.
+
+---
+
+## Model and Action Interface
+
+### bool SetInferenceInterface(UInferenceInterface* Interface)
+Registers a local model that supports `RunInference`. Returns `true` if set successfully.
+
+### FString RunLocalModelInference(const FString& Observation)
+Parses the state string and uses the registered interface to run a local model and return an action string.
+
+---
+
+## Environment Callbacks
+
+### float CalculateReward(bool& bDone)
+This method should compute a scalar reward based on the state of the environment after an action has completed. The reward should reflect how good or bad the resulting state is, from the perspective of the task. This value will be used by the agent to learn a policy.
+- Set `bDone = true` if the episode should terminate (e.g., the agent succeeded, failed, or ran out of time).
+- This is called once `IsActionRunning()` returns `false`.
+
+### FString CreateStateString()
+This method must serialize the full observable state into a string. The training loop sends this directly to the agent. The string must match what your Python model expects.
+
+**EXPECTED FORMAT:**
+A comma-separated list of floating-point values:
+```
+"<obs_0>,<obs_1>,...,<obs_n>"
+```
+Where each `<obs_i>` represents one dimension of the agent’s observation space (e.g., position, velocity, health, distance to target). The order and count of values must remain consistent.
+
+### void HandleReset()
+Called when the episode should be restarted. Implement this to reset your agent and environment back to their starting state. Clear timers, reposition actors, and reinitialize dynamic properties. This is called after a RESET message or when the episode is complete.
+
+### void HandleResponseActions(const FString& actions)
+Called when the agent sends an action string. This should be parsed and applied to your simulation. You are responsible for decoding the action, validating it, and applying the corresponding control (e.g., movement direction, jump signal, tool use).
+
+### bool IsActionRunning()
+Returns `true` if the simulation is still responding to the most recent action. For example, if your agent is still moving, animating, or waiting on a delayed effect, this should return `true`. Once the action is complete, return `false` so that reward and the next observation can be computed.
+
+---
+
+## TCP Communication
+
+### bool SendData(const FString& Data)
+Appends `STEP` to the string and sends it over the socket. Returns `true` if sent successfully.
+
+### FString ReceiveData()
+Reads from the connected socket and returns the message as a string.
+
+---
+
+## Ticking Methods
+
+### RLBaseBridge (UObject)
+
+- `void Tick(float DeltaTime)` – Called automatically by the UObject tick system. Executes `UpdateRL(DeltaTime)`.
+- `bool IsTickable() const` – Returns `true` if training or inference is active and socket is valid.
+- `TStatId GetStatId() const` – Returns the stat ID for Unreal's ticking profiler.
+
+### RLBaseBridgeActor (AActor)
+
+- `void Tick(float DeltaTime)` – Called every frame as part of Actor ticking. Calls `UpdateRL(DeltaTime)` if training or inference is active.
+- `void BeginPlay()` – Called when the actor begins play. You can initialize environment logic here if needed.
+
+---
