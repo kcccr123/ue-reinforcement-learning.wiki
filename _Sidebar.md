@@ -4,16 +4,16 @@
 ## System Components
 
 ### Unreal Plugin
-- [TCP Connection](System-Unreal-TCP-Connection)
-- [Training Bridges](System-Unreal-Training-Bridges)
+- [TCP Connection](System-Unreal-TCPConnection)
+- [Training Bridges](System-Unreal-TrainingBridges)
   - [RLBaseBridge](System-Unreal-RLBaseBridge)
   - [BaseBridge](System-Unreal-BaseBridge)
-    - [Single-Environment Bridge](System-Unreal-BaseBridge-Single-Environment-Bridge)
-    - [Multi-Environment Bridge](System-Unreal-BaseBridge-Multi-Environment-Bridge)
-- [Inference Interfaces](System-Unreal-Inference-Interfaces)
+    - [Single-Environment Bridge](System-Unreal-BaseBridge-SingleEnvironmentBridge)
+    - [Multi-Environment Bridge](System-Unreal-BaseBridge-MultiEnvironmentBridge)
+- [Inference Interfaces](System-Unreal-InferenceInterfaces)
 
 ### Python Module
-- [Gym Wrappers](System-Python-Gym-Wrappers)
+- [Gym Wrappers](System-Python-GymWrappers)
 
 ## Guides
 - [Installation](Installation)
