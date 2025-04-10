@@ -42,17 +42,6 @@ Runs inference on the given observation vector. Should return a comma-separated 
 
 ---
 
-## Blueprint Integration
-
-All core methods are `BlueprintCallable`, meaning they can be used directly in Unreal Blueprints. This makes testing and rapid iteration possible without touching C++ code.
-
-Blueprint workflows can:
-- Load models in `BeginPlay`
-- Run inference on `Tick` or in response to events
-- Pass data to and from the bridge layer or actor components
-
----
-
 ## Extension Guidelines
 
 To create your own model backend:
