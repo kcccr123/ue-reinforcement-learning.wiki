@@ -20,7 +20,7 @@ Key features:
 
 ## Usage
 
-Instantiate `UInferenceInterfaceOnnx` and pass it to a bridge or component via `SetInferenceInterface()`. 
+Instantiate `UInferenceInterfaceOnnx` and pass it to a bridge or component via `SetInferenceInterface()`.
 
 After calling `LoadModel()`, you may begin using `RunInference()` with live observations.
 
@@ -30,6 +30,7 @@ After calling `LoadModel()`, you may begin using `RunInference()` with live obse
 
 ### bool LoadModel(const FString& ModelPath)
 Initializes ONNX Runtime if not already active, then creates a session from the given model path.
+
 - Model must have input name `"obs"` and output name `"actions"`
 - Path can be absolute or project-relative
 - Returns `true` if the session loads successfully
@@ -40,6 +41,18 @@ Performs inference using the loaded session:
 - Runs the model on CPU
 - Reads result from `"actions"` output tensor
 - Converts output array into a comma-separated `FString`
+
+**EXPECTED FORMAT:**
+Input array must match the model's observation space. For example:
+```cpp
+TArray<float> Observation = { 1.0f, 0.0f, -0.5f, 3.2f };
+```
+This array will be treated as a `[1, 4]` tensor and passed to ONNX Runtime.
+
+The output will be formatted with a number of values equal to your policies action space. For example, if your action space has a size of 2:
+```
+"0.1,0.9"
+```
 
 ### bool IsModelLoaded() const
 Returns `true` if the ONNX session is valid and ready.
@@ -54,20 +67,3 @@ Returns `true` if the ONNX session is valid and ready.
 - Output must be cast to float array and reshaped manually
 
 ---
-
-## Expected I/O Format
-
-- Input: `TArray<float>` containing continuous observations (e.g. positions, velocities, etc.)
-- Output: comma-separated action values (e.g., `"0.5,0.0,1.0"`)
-
----
-
-## Example Integration
-
-```cpp
-UInferenceInterfaceOnnx* Model = NewObject<UInferenceInterfaceOnnx>();
-if (Model->LoadModel(TEXT("MyModel.onnx"))) {
-   Bridge->SetInferenceInterface(Model);
-}
-```
-
