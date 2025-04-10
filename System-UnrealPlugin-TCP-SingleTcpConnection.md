@@ -13,16 +13,13 @@ This connection type supports one control (admin) connection and one simulation 
 ## Connection Lifecycle
 
 ### bool StartListening(const FString& IPAddress, int32 Port)
-Creates a TCP listening socket bound to the given address and port, configured to accept up to two clients. Spawns the acceptance thread which checks for and accepts new incoming connections.
+Creates a TCP listening socket bound to the given address and port, configured to accept up to two clients. Spawns the acceptance thread internally. Logs success or failure.
 
 ### virtual bool AcceptEnvConnection(FSocket* InNewSocket) override
-Handles environment socket acceptance. If an `EnvSocket` already exists, the new connection is closed and rejected.
+Handles environment socket acceptance. If an `EnvSocket` already exists, the new connection is closed and rejected. If accepted, the accept thread is stopped via `FAcceptRunnable::Stop()`.
 
-### virtual void CloseConnection() override
+### virtual bool CloseConnection() override
 Shuts down and deletes the listening socket, admin socket, and environment socket. Also stops and destroys the accept thread. This should be called when tearing down the connection cleanly.
-
-### virtual void StartAcceptThread() override
-Creates an `FAcceptRunnable` and attaches it to an `FRunnableThread`. The thread repeatedly polls `ListeningSocket` for new connections. Logs status on startup success or failure.
 
 ### bool IsConnected() const override
 Returns `true` only if both `AdminSocket` and `EnvSocket` are valid and connected.
@@ -37,7 +34,6 @@ Sends a UTF-8 message to the environment socket. Returns `true` if the message w
 ### FString ReceiveMessageEnv(int32 BufSize = 1024)
 Reads available UTF-8 data from the environment socket and returns it as an `FString`. Returns empty if nothing is available or socket is disconnected.
 
-
 ### bool SendMessageAdmin(const FString& Data)
 Inherited from base. Sends a UTF-8 message to the admin socket.
 
@@ -48,7 +44,14 @@ Inherited from base. Receives a UTF-8 string from the admin socket.
 
 ## Acceptance Thread
 
-`USingleTcpConnection` launches a background thread via `FAcceptRunnable` to accept connections asynchronously.
+`USingleTcpConnection` launches a background thread via `FAcceptRunnable` to accept connections asynchronously. The thread logic is defined and managed separately from the connection logic.
+
+### void StartAcceptThread()
+Creates and starts the `SingleEnvAcceptThread` using an `FAcceptRunnable`. Logs thread start and failure messages.
+
+- `AcceptRunnableRef` is assigned a new instance of `FAcceptRunnable`.
+- `AcceptThreadRef` is created with that runnable.
+- If `AcceptThreadRef` is null, logs an error.
 
 ### FAcceptRunnable (Threaded Worker)
 Implements `FRunnable` and runs in its own thread during `StartListening()`.
@@ -64,7 +67,7 @@ Main thread loop:
 - While not stopped and the listening socket is valid:
   - Check for pending connections.
   - Call `Owner->AcceptConnection()` if one is available.
-  - Sleep briefly to prevent CPU spin.
+  - Sleep for a short interval to reduce CPU usage.
 
 #### void Stop()
 Sets a thread-safe boolean flag to exit the loop cleanly.
