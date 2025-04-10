@@ -66,12 +66,3 @@ Internally handles the full inference loop each frame:
 3. Run model with `RunLocalModelInference()`
 4. Apply result using `HandleResponseActions()`
 5. Set `bIsWaitingForAction` to true until `IsActionRunning()` returns false
-
----
-
-## Internal Members
-
-- `UInferenceInterface* InferenceInterface` — Pointer to the currently loaded model interface
-- `bool bIsWaitingForAction` — True if the previous action has not completed
-
----
