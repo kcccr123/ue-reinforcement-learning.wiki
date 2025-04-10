@@ -5,7 +5,8 @@
 
 ### Unreal Plugin
 - [TCP Connection](System/Unreal/Training-Bridges)
-- [Training Bridges](System/Unreal/Training-Bridges)
+- **Training Bridges**
+- [BaseBridge](System/Unreal/BaseBridge)
 - [Inference Interfaces](System/Unreal/Inference-Interfaces)
 
 
