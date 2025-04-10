@@ -8,6 +8,8 @@
 
 This class listens for incoming TCP connections and assigns the first to the "admin" role, with subsequent sockets handled by child implementations. It abstracts message send/receive logic and exposes a common interface for socket-based interaction.
 
+Admin socket acts as a control interface for the python module to manage the training process.
+
 It does not start threads on its own, but is intended to integrate cleanly with threaded accept loops.
 
 ---
