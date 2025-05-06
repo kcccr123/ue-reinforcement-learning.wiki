@@ -52,6 +52,7 @@ Main training loop:
   - Only operates on environment 0.
   - Continuously generates and applies actions using a local model.
 
+Local model for inference mode is set via `SetInferenceInterface` method inherited from parent class. See `BaseBridge` and `Inference Interface` pages for more details.
 ---
 
 ## Environment Callbacks
