@@ -6,7 +6,7 @@
 
 ## Overview
 
-This connection type supports one control (admin) connection and one simulation (environment) connection. It is primarily used in conjunction with `SingleEnvBridge`. Once both sockets are connected, the system is considered fully ready for communication.
+This connection type supports one control (admin) connection and one simulation (environment) connection. It is primarily used in conjunction with `SingleEnvBridge`. Once both sockets are connected, the system is considered fully ready for communication. Appends `\n` delimiter at the end of each outbound message.
 
 ---
 
