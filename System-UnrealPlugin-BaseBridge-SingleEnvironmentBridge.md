@@ -80,7 +80,7 @@ Returns `true` while the agent is still performing the last action. The update l
 ## TCP Communication
 
 ### bool SendData(const FString& Data)
-Appends `STEP` to the outgoing message and sends it to Python.
+Sends desired message to Python module via TcpConnection object.
 
 ### FString ReceiveData()
 Waits for the next message from the Python side. This may contain a command (RESET) or action string.
