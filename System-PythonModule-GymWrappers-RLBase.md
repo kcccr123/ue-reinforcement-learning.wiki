@@ -1,6 +1,6 @@
 # GymWrapperRLBase
 
-`GymWrapperRLBase` is a convenience **gymnasium.Env** designed for quick reinforcement‑learning experiments against an Unreal simulation. It builds on `GymWrapperBase`, adding ready‑made **observation / action spaces** and a minimal text protocol parser.
+`GymWrapperRLBase` is a convenience **gymnasium.Env** designed for quick reinforcement‑learning experiments against an Unreal simulation. It builds on `GymWrapperBase`, adding ready‑made **observation / action spaces** and a minimal text protocol parser. Specifically designed to be used with `RLBaseBridge` on the Unreal side.
 
 ---
 
