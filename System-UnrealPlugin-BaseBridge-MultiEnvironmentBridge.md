@@ -32,7 +32,10 @@ Initializes the number of environments.
 - Initializes internal state arrays (e.g., `bIsActionRunning`).
 
 ### FString BuildHandshake()
-Returns a handshake string that includes observation/action dimensions and number of environments.
+Returns a handshake string that includes observation/action dimensions and number of environments:
+```
+CONFIG:OBS={ObservationSpaceSize};ACT={ActionSpaceSize};ENV_TYPE=MULTI;ENV_COUNT={NumEnvironments}
+```
 
 ---
 
