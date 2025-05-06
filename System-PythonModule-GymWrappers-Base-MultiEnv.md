@@ -1,6 +1,6 @@
 # GymWrapperMultiEnv
 
-`GymWrapperMultiEnv` is a concrete **gymnasium.Env** implementation that wraps **one sub‑environment** inside an Unreal simulation managed by the `MultiEnvBridge` protocol.  Like `GymWrapperSingleEnv`, it inherits all networking utilities from `GymWrapperBase`, but it additionally tracks an `env_id` so that multiple wrapper instances can share the same TCP connection while addressing different sub‑environments.
+`GymWrapperMultiEnv` is a concrete **gymnasium.Env** implementation that wraps **one sub‑environment** inside an Unreal simulation managed by the `MultiEnvBridge` protocol.  Like `GymWrapperSingleEnv`, it inherits all networking utilities from `GymWrapperBase`, but it additionally tracks an `env_id` so that messages sent to the Unreal side can have their senders indentified. 
 
 ---
 
