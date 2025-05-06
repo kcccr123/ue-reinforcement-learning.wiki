@@ -49,6 +49,7 @@ Main loop that runs during tick:
   - Applies actions until complete.
 
 Local model for inference mode is set via `SetInferenceInterface` method inherited from parent class. See `BaseBridge` and `Inference Interface` pages for more details.
+
 ---
 
 ## Environment Callbacks
