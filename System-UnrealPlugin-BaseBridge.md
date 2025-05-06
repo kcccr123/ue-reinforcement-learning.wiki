@@ -70,10 +70,10 @@ Parses the observation string and passes it to the registered inference interfac
 ## TCP Communication
 
 ### bool SendData(const FString& Data)
-Appends `STEP` to the message and sends it to the connected Python agent. Returns `true` if successful.
+Appends `\n` delimiter to the message and sends it to the connected Python agent. Returns `true` if successful.
 
 ### FString ReceiveData()
-Reads a message from the TCP connection and returns it as a string. Returns an empty string if disconnected or failed.
+Reads a message from the TCP connection and returns it as a string. Returns an empty string if disconnected or failed. Expects `\n` delimiter.
 
 ---
 
