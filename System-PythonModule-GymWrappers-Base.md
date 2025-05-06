@@ -51,32 +51,38 @@ Internal state:
 
 ---
 
-## Core API
+## Gymnasium API
 
-### `step(action) -> (obs, reward, terminated, truncated, info)`
+### step(action) -> (obs, reward, terminated, truncated, info)
 *Abstract.* Subclasses must:
 1. Serialize `action` into the Unreal string format.
 2. Call `self.send_data(...)`.
 3. Block until the corresponding observation / reward message is returned by `self.receive_data(...)`.
 4. Parse and return the standard Gymnasium tuple.
 
-### `reset(seed=None, options=None) -> (obs, info)`
+### reset(seed=None, options=None) -> (obs, info)
 *Abstract.* Must send a reset command to Unreal and return the first observation.
 
-### `close()`
+### close()
 Calls `disconnect()` which closes the underlying socket.
 
 ---
 
 ## TCP Communication Helpers
 
-| Method                | Purpose                                                                                  |
-|-----------------------|------------------------------------------------------------------------------------------|
-| `send_data(str)`      | Appends `\n`, encodes UTF‑8, and sends via `socket.sendall()`.                           |
-| `receive_data()`      | Reads until a newline is found, returns the full message without the delimiter.           |
-| `disconnect()`        | Closes the socket and sets `self.sock = None`.                                           |
+### void send_data(msg)
+Appends `
+`, encodes as UTF‑8, and transmits with `socket.sendall()`.
 
-All messages **must** terminate with `\n` so that `receive_data` can detect message boundaries.
+### str receive_data()
+Reads from the socket until `
+` is encountered and returns the complete message **without** the delimiter.
+
+### void disconnect()
+Closes the socket and sets `self.sock = None`.
+
+All messages **must** terminate with `
+` so that `receive_data` can detect message boundaries.
 
 ---
 
@@ -86,3 +92,7 @@ When writing a concrete wrapper:
 - Keep translation logic in **one place** inside `step()` and `reset()`.
 - Store per‑episode book‑keeping in your subclass; `GymWrapperBase` remains stateless.
 - Honour `seed` in `reset()` for reproducibility.
+
+---
+
+
