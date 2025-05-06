@@ -1,6 +1,6 @@
 # MultiEnvBridge
 
-The `MultiEnvBridge` class extends `BaseBridge` to support environments with multiple simulation instances running in parallel. It is designed for training agents using batched environments to improve throughput and sample efficiency.
+The `MultiEnvBridge` class extends `BaseBridge` to support environments with multiple simulation instances running in parallel. It is designed for training agents using batched environments to improve throughput and sample efficiency. Intended to be used in conjuction with `MultiTcpConnection` class.
 
 ---
 
