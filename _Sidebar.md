@@ -7,6 +7,7 @@
 - [TCP Connection](System-UnrealPlugin-TCPConnection)
   - [BaseTcpConnection](System-UnrealPlugin-TCP-BaseTcpConnection)
     - [SingleTcpConnection](System-UnrealPlugin-TCP-SingleTcpConnection)
+    - [MultiTcpConnection](System-UnrealPlugin-TCP-MultiTcpConnection)
 - [Training Bridges](System-UnrealPlugin-TrainingBridges)
   - [RLBaseBridge](System-UnrealPlugin-RLBaseBridge)
   - [BaseBridge](System-UnrealPlugin-BaseBridge)
