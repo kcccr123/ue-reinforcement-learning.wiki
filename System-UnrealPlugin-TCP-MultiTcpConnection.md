@@ -1,82 +1,94 @@
 # MultiTcpConnection
 
-`UMultiTcpConnection` is a subclass of `UBaseTcpConnection` designed for multi-environment reinforcement learning scenarios. It pairs with `MultiEnvBridge` to manage separate TCP sockets for each environment instance, allowing batched or parallel training.
+`UMultiTcpConnection` is a subclass of `UBaseTcpConnection` specifically designed for multi-environment training scenarios. It accepts one admin socket and multiple environment sockets, enabling batched or parallel reinforcement learning via `MultiEnvBridge`.
 
 ---
 
 ## Overview
 
-- Accepts one admin socket and `NumEnvironments` environment sockets.
-- Routes messages to the correct environment based on an `ENV=` tag in the data.
-- Delimits environment messages with a newline (`\n`) and aggregates incoming data with `||`.
-
-This class ensures each environment communicates independently while sharing a single listening port.
+This connection type supports a control (admin) connection plus `NumEnvironments` parallel environment connections. Each outbound message to an environment is suffixed with a `\n` delimiter. Incoming messages are parsed per-environment, tagged with `;ENV=<id>`, and combined using `||` for the bridge to process.
 
 ---
 
 ## Connection Lifecycle
 
 ### bool StartListening(const FString& IPAddress, int32 Port)
-- Closes any existing connections.
-- Allocates `EnvSockets` and `PartialData` arrays sized to `NumEnvironments`.
-- Binds a listening socket (backlog = `NumEnvironments + 1`).
-- Starts the acceptance thread via `StartAcceptThread()`.
+Creates or resets sockets, allocates `EnvSockets` and `PartialData` arrays to `NumEnvironments`, and binds a listening socket with a backlog of `NumEnvironments + 1`. On success, it spawns the accept thread by calling `StartAcceptThread()` and logs the outcome.
 
-### bool AcceptEnvConnection(FSocket* InNewSocket)
-- Acquires a lock on `EnvSocketMutex`.
-- Finds the first empty slot in `EnvSockets` and assigns `InNewSocket`.
-- Rejects and destroys the socket if all slots are full.
-- Stops the accept thread when all environments are connected.
+### virtual bool AcceptEnvConnection(FSocket* InNewSocket) override
+Handles environment socket acceptance under `EnvSocketMutex` lock. Finds the first free index in `EnvSockets` to assign `InNewSocket`. If full, rejects the socket. Stops the accept thread once all environment slots are filled.
 
-### void CloseConnection()
-- Signals the accept thread to stop and kills it.
-- Closes and destroys listening, admin, and all environment sockets.
-- Clears `EnvSockets` and `PartialData` arrays under lock.
+### virtual void CloseConnection() override
+Stops the accept thread (`FAcceptRunnable::Stop()`), kills and deletes the thread, then closes and destroys the listening, admin, and all environment sockets. Clears `EnvSockets` and `PartialData` arrays while holding the mutex.
 
-### bool IsConnected() const
-Returns `true` if the admin socket is valid and all `EnvSockets` entries are non-null.
+### bool IsConnected() const override
+Returns `true` only if the admin socket is assigned and all `EnvSockets` entries are non-null, indicating full connectivity.
 
 ---
 
 ## Messaging API
 
 ### bool SendMessageEnv(const FString& Data)
-- Parses `ENV=<id>` from `Data` to select the target `EnvSocket[id]`.
-- Appends `\n` to the message.
-- Sends the UTF-8 payload to the selected socket.
-- Returns `false` if parsing fails or socket is invalid.
+Parses `ENV=<id>` from `Data` to select the correct `EnvSocket[id]`. Appends `\n`, converts to UTF-8, and sends the payload. Returns `true` on success; logs and returns `false` on failure or invalid socket.
 
 ### FString ReceiveMessageEnv(int32 BufSize = 1024)
-- Iterates over each `EnvSocket[i]` under lock.
-- Calls `ReadFromSocket(i, EnvSocket[i], BufSize)` to extract full messages.
-- Appends `;ENV=i` to each message and joins all with `||`.
-- Returns an empty string if no new data is available.
+Under lock, iterates each `EnvSocket[i]` and calls `ReadFromSocket(i, EnvSocket[i], BufSize)`. Each resulting line is suffixed with `;ENV=i`, and all lines are joined with `||`. Returns an empty string if no messages are available.
+
+### bool SendMessageAdmin(const FString& Data)
+Inherited from `UBaseTcpConnection`. Sends a UTF-8 message to the admin socket.
+
+### FString ReceiveMessageAdmin(int32 BufSize = 1024)
+Inherited from `UBaseTcpConnection`. Receives a UTF-8 string from the admin socket.
 
 ---
 
 ## Acceptance Thread
 
+`UMultiTcpConnection` uses `FAcceptRunnable` to accept incoming connections asynchronously.
+
 ### void StartAcceptThread()
-Spawns an `FRunnableThread` named `"MultiEnvAcceptThread"` that runs a shared `FAcceptRunnable`. The thread calls `AcceptConnection()` repeatedly until all environment sockets are assigned.
+Instantiates `AcceptRunnableRef` with `new FAcceptRunnable(this)` and creates `AcceptThreadRef` via `FRunnableThread::Create`. Thread name: "MultiEnvAcceptThread". Logs success or failure.
+
+### Accept Thread (FAcceptRunnable)
+Implements `FRunnable`:
+
+#### Constructor
+```cpp
+FAcceptRunnable::FAcceptRunnable(UMultiTcpConnection* InOwner);
+```
+Stores the owning connection pointer.
+
+#### uint32 Run()
+Main loop:
+- While not stopped and `Owner->GetListeningSocket()` is valid:
+  - Poll `HasPendingConnection()`;
+  - If true, call `Owner->AcceptConnection()`;
+  - Sleep for 0.1 seconds to avoid busy-wait.
+
+#### void Stop()
+Sets the stop flag (`bStop`) to exit the loop cleanly. Called when all envs are assigned or during shutdown.
 
 ---
 
-## Helper Methods & Members
+## Internal State & Members
 
-- **NumEnvironments** (`int32`): Number of environment sockets expected.
-- **EnvSockets** (`TArray<FSocket*>`): One socket per environment.
-- **PartialData** (`TArray<FString>`): Buffers for incomplete messages per environment.
-- **EnvSocketMutex** (`FCriticalSection`): Protects socket and buffer arrays.
+- `int32 NumEnvironments` — Number of environment connections to accept.
+- `TArray<FSocket*> EnvSockets` — Array of environment sockets.
+- `TArray<FString> PartialData` — Buffers incomplete incoming messages per environment.
+- `FCriticalSection EnvSocketMutex` — Protects `EnvSockets` and `PartialData`.
+- `FRunnableThread* AcceptThreadRef` — Thread executing `FAcceptRunnable`.
+- `TSharedPtr<FAcceptRunnable> AcceptRunnableRef` — Runnable logic for acceptance.
+- `bool bStopAcceptThreadRef` — Flag to signal thread termination.
+
+---
+
+## Helpers
 
 ### FString ReadFromSocket(int32 EnvId, FSocket* Socket, int32 BufSize)
-Reads available bytes from `Socket`, appends to `PartialData[EnvId]`, splits on `\n`, and returns the next complete line.
+Reads up to `BufSize` bytes into `PartialData[EnvId]`, splits on `\n`, returns the next complete line, and retains leftover data.
 
-### int32 ExtractEnvIdFromData(const FString& Message)
-Extracts the integer after `ENV=` in `Message`. Returns `-1` on failure.
+### int32 ExtractEnvIdFromData(const FString& Message) const
+Parses the integer following `ENV=` in `Message`. Returns `-1` if not found or invalid.
 
 ### bool AreAllEnvsAssigned() const
-Checks that every entry in `EnvSockets` is non-null.
-
----
-
-*End of MultiTcpConnection documentation.*
+Checks that no element in `EnvSockets` is null, indicating all slots are filled.
