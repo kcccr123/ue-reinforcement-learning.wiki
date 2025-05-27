@@ -19,6 +19,7 @@ The Training Script performs:
 
 ***
 ## YAML Configuration Structure Set Up
+The training process is configured through a .yaml file, specify the supported model name in all **lowercase** at the very top of the file, then fill in the shared and model-specific parameters in the on/off policy sections. Most of the common parameters for each supported model are included, for details of what each parameter indicates or other parameters for a model please refer to the **RL Algorithms** section of [Stable-Baselines3](https://stable-baselines3.readthedocs.io/en/master/). Note hyperparameters not in the config template below will need to be added into the model creation section of the training script manually.
 ### Template:
 ```yaml
 model: ppo/a2c/sac/td3/ddpg
@@ -66,6 +67,8 @@ off_policy:
   ddpg:
     action_noise: null 
 ```
+
+***
 
 
 
